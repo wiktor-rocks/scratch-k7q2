@@ -1,0 +1,42 @@
+# Builds EarBee's Windows installer from a commit of wiktor-rocks/earbee
+# and attaches it to a release here, named after the branch, commit and time.
+name: Windows test build
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit or branch of wiktor-rocks/earbee"
+        required: true
+      label:
+        description: "Name for the file, e.g. dev-1ba162e"
+        required: true
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: wiktor-rocks/earbee
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:win
+      - name: Attach the installer to a release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          stamp=$(TZ=Europe/Warsaw date +%Y-%m-%d-%H%M)
+          src=$(ls dist/*-win-x64-setup.exe)
+          version=$(node -p 'require("./package.json").version')
+          out="EarBee-${version}-${{ inputs.label }}-${stamp}-win-x64-setup.exe"
+          mv "$src" "$out"
+          gh release create "${{ inputs.label }}-${stamp}" "$out" \
+            --repo "${{ github.repository }}" \
+            --title "${{ inputs.label }} ${stamp}" \
+            --notes "Built from wiktor-rocks/earbee at $(git rev-parse HEAD). A test build, not a release."
