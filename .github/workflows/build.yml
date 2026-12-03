@@ -31,7 +31,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          stamp=$(TZ=Europe/Warsaw date +%Y-%m-%d-%H%M)
+          stamp=$(node -p 'new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Warsaw",dateStyle:"short",timeStyle:"short"}).format(new Date()).replace(" ","-").replace(":","")')
           src=$(ls dist/*-win-x64-setup.exe)
           version=$(node -p 'require("./package.json").version')
           out="EarBee-${version}-${{ inputs.label }}-${stamp}-win-x64-setup.exe"
